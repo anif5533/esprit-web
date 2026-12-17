@@ -384,18 +384,21 @@
       </div>
       ${lost ? `<p class="small soft">Tu as manqué un défi : ta série repart à zéro.</p>` : newCount ? `<p class="small muted">${newCount} nouveautés ajoutées</p>` : ""}
       ${defiCard}
-      <button class="card row hrow" data-go="enigme">${ic("enigme", 20)}
-        <span class="col grow" style="gap:1px"><b style="font-size:14px">Énigme du jour</b><span class="small muted">${doneE ? (eg.ok ? "Résolue · reviens demain" : "Faite · reviens demain") : "Une nouvelle énigme t'attend"}</span></span>${doneE ? ic("check", 18) : ic("chev", 16)}</button>
+      <div class="fill">
+      <button class="card row hrow" data-go="enigme">${ic("enigme", 24)}
+        <span class="col grow" style="gap:2px"><b class="hb">Énigme du jour</b><span class="small muted">${doneE ? (eg.ok ? "Résolue · reviens demain" : "Faite · reviens demain") : "Une nouvelle énigme t'attend"}</span></span>${doneE ? ic("check", 18) : ic("chev", 16)}</button>
       <div class="grid3">
-        <button class="tile center" data-go="fil">${ic("book", 20)}<b>Fil de savoir</b></button>
-        <button class="tile center" data-go="enigmes">${ic("bulb", 20)}<b>Énigmes</b></button>
-        <button class="tile center" data-go="jeux">${ic("grid", 20)}<b>Tous les jeux</b></button>
+        <button class="tile center" data-go="fil">${ic("book", 28)}<b>Fil de savoir</b></button>
+        <button class="tile center" data-go="enigmes">${ic("bulb", 28)}<b>Énigmes</b></button>
+        <button class="tile center" data-go="jeux">${ic("grid", 28)}<b>Tous les jeux</b></button>
       </div>
       <div class="grid2">
         ${Object.entries(SECTIONS).map(([k, s]) => { const st = secStats(k); return `
-          <button class="tile srow" data-section="${k}">${ic(s.icon, 18)}<span class="col" style="gap:1px;min-width:0"><b>${s.name}</b><span class="small muted">${st.pct} % réussi</span></span></button>`; }).join("")}
+          <button class="tile srow" data-section="${k}">${ic(s.icon, 24)}<span class="col" style="gap:1px;min-width:0"><b>${s.name}</b><span class="small muted">${st.pct} % réussi</span></span></button>`; }).join("")}
       </div>
-      <button class="row small muted" data-go="progress" style="gap:8px;justify-content:center">${ic("clock", 15)} Temps gagné sur le scroll : ${fmtDur(timeToday())} aujourd'hui · ${fmtDur(timeTotal())} au total</button>
+      <button class="card row hrow" data-go="progress">${ic("clock", 24)}
+        <span class="col grow" style="gap:2px"><b class="hb">Temps gagné sur le scroll</b><span class="small muted">${fmtDur(timeToday())} aujourd'hui · ${fmtDur(timeTotal())} au total</span></span>${ic("chev", 16)}</button>
+      </div>
       ${navBar("home")}`;
     bind(el, "[data-go]", (n2) => go(n2.dataset.go));
     bind(el, "[data-section]", (n2) => go("section", { s: n2.dataset.section }));

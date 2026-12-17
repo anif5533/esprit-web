@@ -1,9 +1,9 @@
 // Généré par tools/build_web.py — ne pas modifier à la main.
-const CACHE = "esprit-885d51387b";
+const CACHE = "esprit-9412e8ea11";
 const FILES = [
-"./app.js?v=885d51387b",
-"./chess-lite.js?v=885d51387b",
-"./config.js?v=885d51387b",
+"./app.js?v=9412e8ea11",
+"./chess-lite.js?v=9412e8ea11",
+"./config.js?v=9412e8ea11",
 "./data/bank.json",
 "./data/dico.json",
 "./fonts/inter-latin-400-normal.woff2",
@@ -17,7 +17,7 @@ const FILES = [
 "./icons/icon-maskable-512.png",
 "./index.html",
 "./manifest.webmanifest",
-"./styles.css?v=885d51387b"
+"./styles.css?v=9412e8ea11"
 ];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./"].concat(FILES))).then(() => self.skipWaiting()));
