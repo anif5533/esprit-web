@@ -41,6 +41,13 @@
     retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
     sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8"/><path d="M18 2v4h-4M6 22v-4h4"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>',
+    enigme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7v.5M12 17h.01"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+    shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
+    calc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18.5h8"/></svg>',
+    steps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg>',
+    hash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></svg>',
+    cards: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="11" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-5"/></svg>',
     chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   };
   const ic = (name, size = 20) => `<span style="display:inline-flex;width:${size}px;height:${size}px">${ICONS[name].replace("<svg ", `<svg width="${size}" height="${size}" `)}</span>`;
@@ -111,7 +118,7 @@
   const dailyDone = () => (state.daily.day === today() ? state.daily.done : 0);
 
   // ---------- Banque de questions ----------
-  let BANK = { version: null, questions: [], words: [], chess: [] };
+  let BANK = { version: null, questions: [], words: [], chess: [], facts: [], enigmes: [], jeux: [] };
   let QBY = {};
   function indexBank() {
     QBY = {};
@@ -120,16 +127,16 @@
   function mergeBank(base, extra) {
     if (!extra) return base;
     const out = { version: extra.version || base.version };
-    for (const k of ["questions", "words", "chess"]) {
+    for (const k of ["questions", "words", "chess", "facts", "enigmes", "jeux"]) {
       const map = new Map();
-      (base[k] || []).forEach((x) => map.set(x.id, x));
-      (extra[k] || []).forEach((x) => map.set(x.id, x));
+      (base[k] || []).forEach((x) => map.set(x.id || x.n, x));
+      (extra[k] || []).forEach((x) => map.set(x.id || x.n, x));
       out[k] = Array.from(map.values());
     }
     return out;
   }
   async function loadBank() {
-    let base = { version: null, questions: [], words: [], chess: [] };
+    let base = { version: null, questions: [], words: [], chess: [], facts: [], enigmes: [], jeux: [] };
     if (window.ESPRIT_BANK) base = window.ESPRIT_BANK;
     else { try { const r = await fetch("data/bank.json"); base = await r.json(); } catch (e) { console.warn("bank", e); } }
     const remote = safeGet("esprit_bank_remote", null);
@@ -238,7 +245,7 @@
   window.addEventListener("popstate", (e) => {
     if (cleanup) { cleanup(); cleanup = null; }
     const st = e.state && e.state.name ? e.state : { name: "home", params: {} };
-    if (["quiz", "speed", "chess", "reform"].includes(current && current.name) && st.name === current.name) return;
+    if (["quiz", "speed", "chess", "reform", "mot", "anagramme", "calcul", "suites", "chiffres", "paires", "enigme"].includes(current && current.name) && st.name === current.name) return;
     current = { name: st.name === "splash" ? "home" : st.name, params: st.params || {} };
     draw();
   });
@@ -256,7 +263,7 @@
   function wireBack(el, target = "home") { bind(el, "[data-back]", () => go(target)); }
 
   function navBar(active) {
-    const items = [["home", "Accueil"], ["progress", "Progrès"], ["review", "À revoir"], ["settings", "Réglages"]];
+    const items = [["home", "Accueil"], ["fil", "Fil"], ["jeux", "Jeux"], ["progress", "Progrès"], ["settings", "Réglages"]];
     return `<nav class="nav">${items.map(([k, l]) => `<button data-nav="${k}" class="${k === active ? "on" : ""}">${l}</button>`).join("")}</nav>`;
   }
   function wireNav(el) { bind(el, "[data-nav]", (n) => go(n.dataset.nav)); }
@@ -377,11 +384,14 @@
       </div>
       ${lost ? `<p class="small soft">Tu as manqué un défi : ta série repart à zéro. Relève celui d'aujourd'hui !</p>` : ""}
       ${defiCard}
+      ${(() => { const eg = G().enigme || {}; const doneE = eg.day === today(); return `<button class="card row" data-go="enigme" style="gap:14px;text-align:left;${doneE ? "" : "border:1px solid var(--line)"}">${ic("enigme", 24)}
+        <span class="col grow" style="gap:2px"><b style="font-size:15px">Énigme du jour</b><span class="small muted">${doneE ? (eg.ok ? "Résolue · reviens demain" : "Faite · reviens demain") : "Une nouvelle énigme t'attend"}</span></span>${doneE ? ic("check", 20) : ic("chev", 18)}</button>`; })()}
       <div class="grid3">
-        <button class="tile center" data-go="speed">${ic("bolt", 24)}<b>Quiz Speed</b></button>
-        <button class="tile center" data-go="reform">${ic("swap", 24)}<b>Reformuler</b></button>
-        <button class="tile center" data-go="chess"><span style="font-family:Pieces;font-size:26px;line-height:24px" aria-hidden="true">♞</span><b>Échecs</b></button>
+        <button class="tile center" data-go="fil">${ic("book", 24)}<b>Fil de savoir</b></button>
+        <button class="tile center" data-go="mot">${ic("grid", 24)}<b>Mot mystère</b></button>
+        <button class="tile center" data-go="jeux">${ic("bolt", 24)}<b>Tous les jeux</b></button>
       </div>
+      ${timeCard()}
       <h2 style="font-size:18px">Sections</h2>
       <div class="grid2">
         ${Object.entries(SECTIONS).map(([k, s]) => { const st = secStats(k); return `
@@ -425,7 +435,7 @@
       bind(el, "[data-reveal]", (b) => {
         b.hidden = true;
         el.querySelector("[data-ref]").innerHTML = `
-          <div class="card col"><b style="font-size:14px">Réponse de référence</b><p class="soft" style="font-size:14px;line-height:1.5">${esc(w.d)}</p><p class="small muted">Synonyme : ${esc(w.syn)}</p></div>
+          ${savoirHTML({ verdict: "Réponse de référence", e: `${w.d} (synonyme : ${w.syn})`, text: w.w + " " + w.d, s: w.s, wordId: w.id })}
           <div class="col" style="margin-top:14px"><span class="small muted">Compare : avais-tu l'idée ?</span>
           <div class="row"><button class="btn" data-self="1">${ic("check", 18)} J'avais juste</button><button class="btn line" data-self="0">${ic("retry", 18)} À revoir</button></div></div>`;
         bind(el, "[data-self]", (x) => {
@@ -454,7 +464,7 @@
         const said = b.dataset.tf === "1", ok = said === it.truth;
         el.querySelectorAll("[data-tf]").forEach((x) => { const v = x.dataset.tf === "1"; x.classList.add(v === it.truth ? "good" : x === b ? "bad" : "dim"); });
         recordAnswer(q.id, ok); record(ok, { q: q.q, a: q.a[0] });
-        el.querySelector("[data-fb]").innerHTML = `<div class="card col"><b style="font-size:14px">${ok ? "Bien vu !" : "Piégé…"}</b><p class="soft" style="font-size:14px;line-height:1.5">La bonne réponse : ${esc(q.a[0])}.${q.e ? " " + esc(q.e) : ""}</p></div>`;
+        el.querySelector("[data-fb]").innerHTML = savoirHTML({ verdict: ok ? "Bien vu !" : "Piégé…", ok, e: `La bonne réponse : ${q.a[0]}.${q.e ? " " + q.e : ""}`, text: q.q + " " + q.a[0], s: q.s });
         const nb = el.querySelector("[data-next]"); nb.hidden = false;
         bind(el, "[data-next]", next);
       });
@@ -478,7 +488,7 @@
         else x.classList.add("dim");
       });
       recordAnswer(q.id, ok); record(ok, { q: q.q, a: q.a[0] });
-      el.querySelector("[data-fb]").innerHTML = `<div class="card col"><b style="font-size:14px">${ok ? (it.t === "rappel" ? "Toujours en tête !" : "Bonne réponse !") : "Pas tout à fait…"}</b>${q.e ? `<p class="soft" style="font-size:14px;line-height:1.5">${esc(q.e)}</p>` : ""}</div>`;
+      el.querySelector("[data-fb]").innerHTML = savoirHTML({ verdict: ok ? (it.t === "rappel" ? "Toujours en tête !" : "Bonne réponse !") : `Réponse : ${q.a[0]}`, ok, e: q.e, text: q.q + " " + q.a[0], s: q.s });
       el.querySelector("[data-next]").hidden = false;
       bind(el, "[data-next]", next);
     });
@@ -588,7 +598,7 @@
         recordAnswer(q.id, ok);
         if (ok) { score++; gained += 10; addPoints(10); } else wrongs.push(q);
         save();
-        el.querySelector("[data-fb]").innerHTML = `<div class="card col"><b style="font-size:14px">${ok ? "Bonne réponse !" : "Pas tout à fait…"}</b>${q.e ? `<p class="soft small" style="line-height:1.5;font-size:14px">${esc(q.e)}</p>` : ""}</div>`;
+        el.querySelector("[data-fb]").innerHTML = savoirHTML({ verdict: ok ? "Bonne réponse !" : `Réponse : ${q.a[0]}`, ok, e: q.e, text: q.q + " " + q.a[0], s: q.s });
         const nb = el.querySelector("[data-next]"); nb.hidden = false; nb.focus();
       });
       bind(el, "[data-next]", () => { i++; if (i < qs.length) show(); else finish(); });
@@ -709,7 +719,7 @@
       n.hidden = true;
       const ref = mode === "syn" ? `${w.syn}` : w.d;
       el.querySelector("[data-ref]").innerHTML = `
-        <div class="card col"><b style="font-size:14px">Réponse de référence</b><p class="soft" style="font-size:14px;line-height:1.5">${esc(ref)}</p>${mode === "syn" ? `<p class="small muted" style="line-height:1.5">Définition : ${esc(w.d)}</p>` : ""}</div>
+        ${savoirHTML({ verdict: "Réponse de référence", e: mode === "syn" ? `${ref} — ${w.d}` : ref, text: w.w + " " + w.d, s: w.s, wordId: w.id })}
         <div class="col" style="margin-top:14px"><span class="small muted">Compare : avais-tu l'idée ?</span>
         <div class="row"><button class="btn" data-self="1">${ic("check", 18)} J'avais juste</button><button class="btn line" data-self="0">${ic("retry", 18)} À revoir</button></div></div>`;
       bind(el, "[data-self]", (b) => {
@@ -823,13 +833,17 @@
           ${l.n < li.cur.n ? ic("check", 18) : l.n === li.cur.n ? '<span style="width:18px;height:18px;border-radius:99px;background:#fff"></span>' : ic("lock", 18)}
           <b class="grow" style="font-size:15px">${l.n} · ${l.name}</b><span class="small muted">${l.hint}</span></div>`).join("")}
       </div>
+      ${badgesHTML()}
+      <button class="card row" data-go="review" style="gap:12px;text-align:left">${ic("retry", 22)}<span class="col grow" style="gap:3px"><b style="font-size:15px">À revoir</b><span class="small muted">${BANK.questions.filter((q) => state.answers[q.id] && state.answers[q.id].last === "ko").length} question(s) ratée(s) à retravailler</span></span>${ic("chev", 18)}</button>
       <div class="card col" style="gap:10px"><b style="font-size:15px">Par section</b>${sec}
+        <div class="row between small"><span>Fil de savoir</span><span class="muted">${state.filRead || 0} cartes lues</span></div>
         <div class="row between small"><span>Échecs</span><span class="muted">${Object.keys(state.chess).length} problèmes résolus</span></div>
         <div class="row between small"><span>Séances terminées</span><span class="muted">${state.sessions}</span></div></div>
       <button class="card row" data-sync style="gap:12px;text-align:left">${ic("sync", 22)}<span class="col grow" style="gap:3px"><b style="font-size:15px">Chercher de nouveaux quiz</b><span class="small muted">${sync}</span></span></button>
-      <p class="small muted center">${BANK.questions.length} questions · ${BANK.words.length} mots · ${BANK.chess.length} problèmes d'échecs</p>
+      <p class="small muted center">${BANK.questions.length} questions · ${BANK.words.length} mots · ${BANK.chess.length} problèmes d'échecs · ${(BANK.facts || []).length} « Le savais-tu ? » · ${(BANK.enigmes || []).length} énigmes</p>
       ${navBar("progress")}`;
     wireBack(el); wireNav(el);
+    bind(el, "[data-go]", (n) => go(n.dataset.go));
     bind(el, "[data-sync]", async () => { toast("Recherche…"); await syncBank(true); if (current.name === "progress") draw(); });
   };
 
@@ -841,8 +855,8 @@
       ${wrong.length ? `<button class="btn" data-replay>Rejouer mes erreurs (${Math.min(wrong.length, QUIZ_LEN)})</button>
         <div class="col">${wrong.slice(0, 40).map((q) => `<div class="card col" style="gap:4px;padding:12px 14px"><span style="font-size:14px">${esc(q.q)}</span><span class="small soft">Réponse : ${esc(q.a[0])}</span></div>`).join("")}</div>`
         : `<p class="empty">Aucune erreur à revoir pour le moment. Bravo !</p>`}
-      ${navBar("review")}`;
-    wireBack(el); wireNav(el);
+      ${navBar("progress")}`;
+    wireBack(el, "progress"); wireNav(el);
     bind(el, "[data-replay]", () => go("quiz", { title: "Mes erreurs", ids: wrong.slice(0, 30).map((q) => q.id).slice(0, QUIZ_LEN) }));
   };
 
@@ -891,15 +905,685 @@
     });
     bind(el, "[data-reset]", (b) => {
       if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Appuie encore pour tout effacer (définitif)"; return; }
-      const keep = { notif: state.notif, started: true, asked: state.asked, sync: state.sync };
+      const keep = { notif: state.notif, started: true, asked: state.asked, sync: state.sync, time: state.time };
       state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), keep); save(); toast("Progression remise à zéro"); go("home");
     });
+  };
+
+  // ================================================================
+  // ---------- « À savoir » : ce qu'on apprend après chaque réponse ----------
+  // ================================================================
+  const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const tokens = (s) => norm(s).replace(/[^a-z0-9]+/g, " ").trim();
+  // Un mot du lexique cité dans la question ou la réponse
+  function relatedWord(text, excludeId) {
+    const t = " " + tokens(text) + " ";
+    let best = null, bestLen = 0;
+    for (const w of BANK.words) {
+      if (w.id === excludeId) continue;
+      const k = tokens(w.w);
+      if (k.length < 5) continue;
+      if ((t.includes(" " + k + " ") || t.includes(" " + k + "s ")) && k.length > bestLen) { best = w; bestLen = k.length; }
+    }
+    return best;
+  }
+  // Un « Le savais-tu ? » : d'abord celui qui partage le plus de mots avec la question, sinon le moins récemment lu
+  function pickFact(text, section) {
+    const facts = BANK.facts || [];
+    if (!facts.length) return null;
+    const seen = state.factSeen || (state.factSeen = {});
+    const words = new Set(tokens(text).split(" ").filter((x) => x.length >= 6));
+    let best = null, bestScore = 0;
+    if (words.size) {
+      for (const f of facts) {
+        if (seen[f.id] && Date.now() - seen[f.id] < 3 * 864e5) continue;
+        let sc = 0;
+        for (const x of tokens(f.t + " " + f.x).split(" ")) if (words.has(x)) sc++;
+        if (sc > bestScore) { bestScore = sc; best = f; }
+      }
+    }
+    if (!best) {
+      const pool = facts.filter((f) => !section || f.s === section);
+      const list = (pool.length ? pool : facts).slice().sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0) || Math.random() - 0.5);
+      best = list[Math.floor(Math.random() * Math.min(8, list.length))];
+    }
+    if (best) seen[best.id] = Date.now();
+    return best;
+  }
+  // Encadré qui se déplie après une réponse : explication + définition liée ou fait historique
+  function savoirHTML({ verdict = "", ok = null, e = "", text = "", s = null, wordId = null, def = null, fact = true }) {
+    const parts = [];
+    if (e) parts.push(`<p class="sv-main">${esc(e)}</p>`);
+    const w = def || relatedWord(text, wordId);
+    if (w) parts.push(`<div class="sv-item"><span class="label">Le mot</span><p><b>${esc(w.w)}</b> : ${esc(w.d)}</p></div>`);
+    else if (fact) { const f = pickFact(text + " " + e, s); if (f) parts.push(`<div class="sv-item"><span class="label">Le savais-tu ?</span><p><b>${esc(f.t)}.</b> ${esc(f.x)}</p></div>`); }
+    return `<details class="savoir" open>
+      <summary>${verdict ? `<b class="sv-verdict">${ok === true ? ic("check", 18) : ok === false ? ic("cross", 18) : ""}${esc(verdict)}</b>` : ""}<span class="sv-tag">À savoir ${ic("chev", 14)}</span></summary>
+      <div class="sv-body">${parts.join("")}</div></details>`;
+  }
+
+  // ================================================================
+  // ---------- Temps gagné sur le scroll ----------
+  // ================================================================
+  const BADGES = [
+    { s: 15 * 60, name: "Premier quart d'heure" }, { s: 3600, name: "Une heure gagnée" }, { s: 3 * 3600, name: "Lecteur assidu" },
+    { s: 10 * 3600, name: "Esprit affûté" }, { s: 24 * 3600, name: "Une journée entière" }, { s: 50 * 3600, name: "Marathonien" }, { s: 100 * 3600, name: "Centurion" },
+  ];
+  const fmtDur = (s) => { const m = Math.floor(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
+  function timeToday() { return ((state.time || {}).days || {})[today()] || 0; }
+  function timeTotal() { return (state.time || {}).total || 0; }
+  function startTimeTracking() {
+    let n = 0;
+    setInterval(() => {
+      if (document.hidden || !current || current.name === "splash") return;
+      const t = state.time || (state.time = { total: 0, days: {} });
+      const before = t.total;
+      t.total += 5; t.days[today()] = (t.days[today()] || 0) + 5;
+      const keys = Object.keys(t.days); if (keys.length > 40) keys.sort().slice(0, keys.length - 40).forEach((k) => delete t.days[k]);
+      const b = BADGES.find((x) => before < x.s && t.total >= x.s);
+      if (b) { save(); toast(`Badge débloqué : ${b.name}`); }
+      if (++n % 6 === 0) save();
+    }, 5000);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+  }
+  function timeCard() {
+    const tot = timeTotal(), d = timeToday();
+    return `<button class="card row" data-go="progress" style="gap:14px;text-align:left">${ic("clock", 24)}
+      <span class="col grow" style="gap:2px"><b style="font-size:15px">Temps gagné sur le scroll</b>
+      <span class="small muted">Aujourd'hui ${fmtDur(d)} · au total ${fmtDur(tot)}</span></span>${ic("chev", 18)}</button>`;
+  }
+  function badgesHTML() {
+    const tot = timeTotal();
+    const next = BADGES.find((b) => tot < b.s);
+    return `<div class="card col" style="gap:12px"><div class="row between"><b style="font-size:15px">Temps gagné sur le scroll</b><span class="display" style="font-size:18px">${fmtDur(tot)}</span></div>
+      <span class="small muted" style="line-height:1.45">Chaque minute passée ici, c'est une minute de moins à scroller. Aujourd'hui : ${fmtDur(timeToday())}.${next ? ` Prochain badge à ${fmtDur(next.s)}.` : ""}</span>
+      <div class="badges">${BADGES.map((b) => `<span class="bdg ${tot >= b.s ? "on" : ""}">${tot >= b.s ? ic("check", 14) : ic("lock", 14)}<span>${b.name}<br><i>${fmtDur(b.s)}</i></span></span>`).join("")}</div></div>`;
+  }
+
+  // ================================================================
+  // ---------- Fil de savoir (à la place du scroll) ----------
+  // ================================================================
+  const FEED_PATTERN = ["fact", "quiz", "fact", "word", "fact", "quiz", "fact", "vf"];
+  SCREENS.fil = (el) => {
+    el.classList.add("fil");
+    el.innerHTML = `<div class="feed" data-feed></div>${navBar("fil")}`;
+    wireNav(el);
+    const feed = el.querySelector("[data-feed]");
+    let k = state.filPos || 0, count = 0;
+    const usedQ = new Set(), usedF = new Set(), usedW = new Set();
+    const secName = (s) => (SECTIONS[s] ? SECTIONS[s].name : "");
+    function pickFeedFact() {
+      const seen = state.factSeen || (state.factSeen = {});
+      const pool = (BANK.facts || []).filter((f) => !usedF.has(f.id)).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0));
+      const f = pool[Math.floor(Math.random() * Math.min(10, pool.length))];
+      if (f) usedF.add(f.id);
+      return f;
+    }
+    function make() {
+      const type = FEED_PATTERN[k++ % FEED_PATTERN.length];
+      const c = document.createElement("section");
+      c.className = "fcard";
+      if (type === "fact") {
+        const f = pickFeedFact(); if (!f) return null;
+        c.dataset.fact = f.id;
+        c.innerHTML = `<span class="label">Le savais-tu ? · ${esc(secName(f.s))}</span><h2 class="ftitle">${esc(f.t)}</h2><p class="ftext">${esc(f.x)}</p>`;
+      } else if (type === "word") {
+        const w = rankWords(BANK.words.filter((x) => x.l <= level() && !usedW.has(x.id)))[0]; if (!w) return null;
+        usedW.add(w.id);
+        c.innerHTML = `<span class="label">Le mot · ${esc(secName(w.s))}</span><h2 class="ftitle" style="font-size:38px">${esc(w.w)}</h2>
+          <p class="muted">Tu sais ce que ça veut dire ? Réfléchis, puis touche pour vérifier.</p>
+          <button class="btn line" data-reveal>Voir la définition</button><div data-out></div>`;
+        c.querySelector("[data-reveal]").addEventListener("click", (ev) => {
+          ev.currentTarget.hidden = true;
+          c.querySelector("[data-out]").innerHTML = `<div class="sv-body" style="padding:0"><p class="ftext">${esc(w.d)}</p><p class="small muted">Synonyme : ${esc(w.syn)}</p></div>`;
+          const rec = state.words[w.id] || { ok: 0, ko: 0 }; rec.t = Date.now(); state.words[w.id] = rec; save();
+        });
+      } else {
+        const q = pickQuestions({ n: 12 }).find((x) => !usedQ.has(x.id)); if (!q) return null;
+        usedQ.add(q.id);
+        if (type === "vf") {
+          const truth = Math.random() < 0.5, prop = truth ? q.a[0] : q.a[1 + Math.floor(Math.random() * 3)];
+          c.innerHTML = `<span class="label">Vrai ou faux · ${esc(secName(q.s))}</span><h2 class="fq">${esc(q.q)}</h2>
+            <div class="card outline col" style="gap:4px"><span class="small muted">Réponse proposée</span><b style="font-size:17px;line-height:1.35">${esc(prop)}</b></div>
+            <div class="row" style="gap:10px"><button class="option" style="justify-content:center;font-weight:600" data-tf="1">Vrai</button><button class="option" style="justify-content:center;font-weight:600" data-tf="0">Faux</button></div><div data-out></div>`;
+          let done = false;
+          c.querySelectorAll("[data-tf]").forEach((b) => b.addEventListener("click", () => {
+            if (done) return; done = true;
+            const ok = (b.dataset.tf === "1") === truth;
+            c.querySelectorAll("[data-tf]").forEach((x) => x.classList.add((x.dataset.tf === "1") === truth ? "good" : x === b ? "bad" : "dim"));
+            recordAnswer(q.id, ok); if (ok) addPoints(5); save();
+            c.querySelector("[data-out]").innerHTML = savoirHTML({ verdict: ok ? "Bien vu ! +5" : `Non : ${q.a[0]}`, ok, e: q.e, text: q.q + " " + q.a[0], s: q.s, fact: false });
+          }));
+        } else {
+          const opts = shuffle([{ t: q.a[0], ok: true }].concat(shuffle(q.a.slice(1)).slice(0, 2).map((t) => ({ t, ok: false }))));
+          c.innerHTML = `<span class="label">Question · ${esc(secName(q.s))}</span><h2 class="fq">${esc(q.q)}</h2>
+            <div class="col" style="gap:10px">${opts.map((o, j) => `<button class="option" data-k="${j}"><span>${esc(o.t)}</span></button>`).join("")}</div><div data-out></div>`;
+          let done = false;
+          c.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => {
+            if (done) return; done = true;
+            const ok = opts[+b.dataset.k].ok;
+            c.querySelectorAll("[data-k]").forEach((x, j) => x.classList.add(opts[j].ok ? "good" : x === b ? "bad" : "dim"));
+            recordAnswer(q.id, ok); if (ok) addPoints(5); save();
+            c.querySelector("[data-out]").innerHTML = savoirHTML({ verdict: ok ? "Bonne réponse ! +5" : "Pas tout à fait…", ok, e: q.e, text: q.q + " " + q.a[0], s: q.s, fact: false });
+          }));
+        }
+      }
+      return c;
+    }
+    function more(n) { for (let j = 0; j < n; j++) { const c = make(); if (c) { feed.appendChild(c); count++; io.observe(c); } } }
+    const io = new IntersectionObserver((ents) => ents.forEach((en) => {
+      if (!en.isIntersecting || en.target.dataset.read) return;
+      en.target.dataset.read = "1";
+      state.filRead = (state.filRead || 0) + 1;
+      if (en.target.dataset.fact) (state.factSeen || (state.factSeen = {}))[en.target.dataset.fact] = Date.now();
+      state.filPos = k;
+      if (state.filRead % 10 === 0) save();
+    }), { root: feed, threshold: 0.6 });
+    more(8);
+    if (feed.firstChild) feed.firstChild.insertAdjacentHTML("beforeend", `<span class="swipe-hint small muted">${ic("chev", 16)} Glisse vers le haut</span>`);
+    feed.addEventListener("scroll", () => { if (feed.scrollTop + feed.clientHeight * 3 > feed.scrollHeight) more(6); }, { passive: true });
+    cleanup = () => { io.disconnect(); save(); };
+  };
+
+  // ================================================================
+  // ---------- Écran Jeux ----------
+  // ================================================================
+  const G = () => state.games || (state.games = {});
+  const gs = (k) => G()[k] || (G()[k] = {});
+  const ENIG_EPOCH = Date.UTC(2026, 0, 1);
+  const enigmeOfDay = () => { const list = BANK.enigmes || []; if (!list.length) return null; const n = Math.floor((Date.parse(today() + "T00:00:00Z") - ENIG_EPOCH) / 864e5); return list[((n % list.length) + list.length) % list.length]; };
+  const GAMES = [
+    { k: "enigme", name: "Énigme du jour", desc: "Une énigme de logique chaque jour", icon: "enigme" },
+    { k: "mot", name: "Mot mystère", desc: "Trouve le mot en 6 essais", icon: "grid" },
+    { k: "anagramme", name: "Anagrammes", desc: "Remets les lettres dans l'ordre", icon: "shuffle" },
+    { k: "calcul", name: "Calcul express", desc: "Un maximum de calculs en 60 s", icon: "calc" },
+    { k: "suites", name: "Suites logiques", desc: "Trouve le nombre qui suit", icon: "steps" },
+    { k: "chiffres", name: "Suite de chiffres", desc: "Retiens une série de plus en plus longue", icon: "hash" },
+    { k: "paires", name: "Paires cachées", desc: "Associe chaque mot à son synonyme", icon: "cards" },
+    { k: "speed", name: "Quiz Speed", desc: "La bonne définition, contre la montre", icon: "bolt" },
+    { k: "reform", name: "Reformuler", desc: "Explique un mot avec tes mots", icon: "swap" },
+    { k: "chess", name: "Échecs", desc: "Mat en 1 et mat en 2", icon: null },
+  ];
+  function gameStat(k) {
+    const g = G();
+    if (k === "enigme") { const e = g.enigme || {}; return e.day === today() ? (e.ok ? "Résolue aujourd'hui" : "Faite aujourd'hui") : "Nouvelle énigme disponible"; }
+    if (k === "mot") return g.mot && g.mot.played ? `${g.mot.won || 0} trouvés sur ${g.mot.played}` : "";
+    if (k === "anagramme") return g.anagramme && g.anagramme.found ? `${g.anagramme.found} mots trouvés` : "";
+    if (k === "calcul") return g.calcul && g.calcul.best ? `Record : ${g.calcul.best}` : "";
+    if (k === "suites") return g.suites && g.suites.best ? `Record : ${g.suites.best}/8` : "";
+    if (k === "chiffres") return g.chiffres && g.chiffres.best ? `Record : ${g.chiffres.best} chiffres` : "";
+    if (k === "paires") return g.paires && g.paires.best ? `Record : ${g.paires.best} coups` : "";
+    if (k === "chess") return `${Object.keys(state.chess).length} résolus`;
+    return "";
+  }
+  SCREENS.jeux = (el) => {
+    el.innerHTML = `
+      <div class="col" style="gap:4px"><h1 style="font-size:28px">Jeux</h1><p class="muted small">De quoi muscler ton cerveau, en quelques minutes.</p></div>
+      <div class="col" style="gap:10px">${GAMES.map((g) => `<button class="list-item" data-game="${g.k}">
+        <span class="circle">${g.icon ? ic(g.icon, 18) : '<span style="font-family:Pieces;font-size:20px" aria-hidden="true">♞</span>'}</span>
+        <span class="col grow" style="gap:3px"><b style="font-size:15px">${g.name}</b><span class="small muted">${gameStat(g.k) || g.desc}</span></span>${ic("chev", 18)}</button>`).join("")}</div>
+      ${navBar("jeux")}`;
+    wireNav(el);
+    bind(el, "[data-game]", (n) => go(n.dataset.game));
+  };
+  const gameHead = (title, right = "") => `<div class="row">${backBtn()}<span class="display" style="font-size:18px">${title}</span><span class="grow"></span>${right}</div>`;
+  const wireGameBack = (el) => bind(el, "[data-back]", () => go("jeux"));
+
+  // ----- Énigme du jour -----
+  SCREENS.enigme = (el, params) => {
+    const daily = enigmeOfDay();
+    if (!daily) { el.innerHTML = `${gameHead("Énigme")}<p class="empty">Aucune énigme disponible.</p>`; wireGameBack(el); return; }
+    const g = gs("enigme"); g.seen = g.seen || [];
+    let e = daily, isDaily = true;
+    if (params.extra) {
+      const pool = BANK.enigmes.filter((x) => x.id !== daily.id && !g.seen.includes(x.id));
+      e = shuffle(pool.length ? pool : BANK.enigmes.filter((x) => x.id !== daily.id))[0] || daily; isDaily = false;
+    }
+    const doneToday = isDaily && g.day === today();
+    const opts = shuffle(e.a.map((t, j) => ({ t, ok: j === 0 })));
+    el.innerHTML = `${gameHead(isDaily ? "Énigme du jour" : "Énigme bonus")}
+      <div class="card outline col" style="gap:10px"><span class="label">${isDaily ? new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "Pour le plaisir"}</span>
+        <h1 style="font-size:22px;line-height:1.35">${esc(e.q)}</h1></div>
+      <p class="small muted">${isDaily ? (doneToday ? "Tu as déjà répondu aujourd'hui : rejoue pour le plaisir." : "Prends ton temps : relis bien l'énoncé, c'est souvent là que se cache le piège.") : "Énigme supplémentaire."}</p>
+      <div class="col" style="gap:10px">${opts.map((o, j) => `<button class="option" data-k="${j}"><span class="letter">${"ABCD"[j]}</span><span>${esc(o.t)}</span></button>`).join("")}</div>
+      <div data-fb></div>
+      <div class="col mt-auto" style="gap:10px" data-after hidden><button class="btn" data-more>Encore une énigme</button><button class="btn ghost" data-jeux>Retour aux jeux</button></div>`;
+    wireGameBack(el);
+    let done = false;
+    bind(el, ".option", (b) => {
+      if (done) return; done = true;
+      const ok = opts[+b.dataset.k].ok;
+      el.querySelectorAll(".option").forEach((x, j) => x.classList.add(opts[j].ok ? "good" : x === b ? "bad" : "dim"));
+      if (!g.seen.includes(e.id)) g.seen.push(e.id);
+      if (isDaily && !doneToday) { g.day = today(); g.ok = ok; if (ok) { addPoints(20); g.won = (g.won || 0) + 1; } }
+      else if (ok && !params.replay) addPoints(5);
+      save();
+      el.querySelector("[data-fb]").innerHTML = savoirHTML({ verdict: ok ? (isDaily && !doneToday ? "Bien joué ! +20" : "Bien joué !") : `La réponse : ${e.a[0]}`, ok, e: e.e, fact: false });
+      el.querySelector("[data-after]").hidden = false;
+    });
+    bind(el, "[data-more]", () => go("enigme", { extra: Date.now() }, true));
+    bind(el, "[data-jeux]", () => go("jeux"));
+  };
+
+  // ----- Dictionnaire pour valider les mots proposés -----
+  let DICO = null, dicoLoading = null;
+  function loadDico() {
+    if (DICO || dicoLoading) return dicoLoading;
+    dicoLoading = fetch("data/dico.json").then((r) => r.json()).then((d) => { DICO = {}; for (const k in d) DICO[k] = new Set(d[k].split(" ")); })
+      .catch(() => { DICO = null; });
+    return dicoLoading;
+  }
+  const inDico = (w) => !DICO || !DICO[w.length] || DICO[w.length].has(w);
+  const jeuxDef = (j) => ({ w: j.w.charAt(0).toUpperCase() + j.w.slice(1), d: j.d });
+
+  // Clavier AZERTY à l'écran
+  function keyboardHTML(colors = {}) {
+    const rows = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"];
+    return `<div class="kb">${rows.map((r) => `<div class="kb-row">${r.split("").map((ch) => {
+      if (ch === "<") return `<button class="key wide" data-key="back" aria-label="Effacer">${ic("back", 18)}</button>`;
+      if (ch === ">") return `<button class="key wide" data-key="enter">OK</button>`;
+      return `<button class="key ${colors[ch] || ""}" data-key="${ch}">${ch}</button>`;
+    }).join("")}</div>`).join("")}</div>`;
+  }
+
+  // ----- Mot mystère (façon Motus : la première lettre est donnée) -----
+  SCREENS.mot = (el) => {
+    loadDico();
+    const g = gs("mot"); g.ids = g.ids || [];
+    const pool = (BANK.jeux || []).filter((j) => j.n.length === 5 || j.n.length === 6);
+    if (!pool.length) { el.innerHTML = `${gameHead("Mot mystère")}<p class="empty">Aucun mot disponible.</p>`; wireGameBack(el); return; }
+    const fresh = pool.filter((j) => !g.ids.includes(j.n));
+    const target = shuffle(fresh.length ? fresh : pool)[0];
+    const W = target.n.toUpperCase(), L = W.length, TRIES = 6;
+    const rows = []; let cur = W[0], over = false;
+    const keyCol = {};
+    function evaluate(guess) {
+      const res = Array(L).fill("no"), left = {};
+      for (let j = 0; j < L; j++) { if (guess[j] === W[j]) res[j] = "ok"; else left[W[j]] = (left[W[j]] || 0) + 1; }
+      for (let j = 0; j < L; j++) if (res[j] !== "ok" && left[guess[j]]) { res[j] = "mid"; left[guess[j]]--; }
+      return res;
+    }
+    const rank = { no: 1, mid: 2, ok: 3 };
+    function render(msg = "") {
+      let grid = "";
+      for (let r = 0; r < TRIES; r++) {
+        let cells = "";
+        for (let j = 0; j < L; j++) {
+          if (r < rows.length) cells += `<span class="t ${rows[r].res[j]}">${rows[r].g[j]}</span>`;
+          else if (r === rows.length && !over) cells += `<span class="t cur ${j === cur.length ? "caret" : ""}">${cur[j] || (j === 0 ? W[0] : "")}</span>`;
+          else cells += `<span class="t"></span>`;
+        }
+        grid += `<div class="trow" style="grid-template-columns:repeat(${L},1fr)">${cells}</div>`;
+      }
+      el.innerHTML = `${gameHead("Mot mystère", `<span class="small muted">${L} lettres</span>`)}
+        <p class="small muted" style="line-height:1.45">Le mot commence par <b style="color:#fff">${W[0]}</b>. Blanc : bonne place · gris : lettre mal placée · noir : absente.</p>
+        <div class="tgrid" data-grid>${grid}</div>
+        <div data-msg>${msg}</div>
+        ${over ? "" : keyboardHTML(keyCol)}`;
+      wireGameBack(el);
+      bind(el, "[data-key]", (b) => press(b.dataset.key));
+      bind(el, "[data-again]", () => go("mot", {}, true));
+      bind(el, "[data-jeux]", () => go("jeux"));
+    }
+    async function press(key) {
+      if (over) return;
+      if (key === "back") { if (cur.length > 1) cur = cur.slice(0, -1); return render(); }
+      if (key === "enter") {
+        if (cur.length < L) return toast(`Il faut ${L} lettres`);
+        await loadDico();
+        const low = cur.toLowerCase();
+        if (low !== target.n && !inDico(low)) { toast("Ce mot n'est pas dans le dictionnaire"); const g2 = el.querySelector("[data-grid]"); g2.classList.add("shake"); setTimeout(() => g2.classList.remove("shake"), 400); return; }
+        const res = evaluate(cur);
+        rows.push({ g: cur, res });
+        cur.split("").forEach((ch, j) => { if (!keyCol[ch] || rank[res[j]] > rank[keyCol[ch]]) keyCol[ch] = res[j]; });
+        const won = cur === W;
+        if (won || rows.length >= TRIES) return end(won);
+        cur = W[0];
+        return render();
+      }
+      if (cur.length < L) { cur += key; render(); }
+    }
+    function end(won) {
+      over = true;
+      g.played = (g.played || 0) + 1; if (won) g.won = (g.won || 0) + 1;
+      g.ids.push(target.n); if (g.ids.length > 400) g.ids.shift();
+      const pts = won ? 10 + 10 * (TRIES - rows.length + 1) : 0;
+      if (pts) addPoints(pts);
+      save();
+      render(`${savoirHTML({ verdict: won ? `Trouvé en ${rows.length} essai${rows.length > 1 ? "s" : ""} ! +${pts}` : `Le mot était : ${target.w.toUpperCase()}`, ok: won, def: jeuxDef(target) })}
+        <div class="col" style="gap:10px;margin-top:14px"><button class="btn" data-again>Nouveau mot</button><button class="btn ghost" data-jeux>Retour aux jeux</button></div>`);
+    }
+    render();
+  };
+
+  // ----- Anagrammes -----
+  SCREENS.anagramme = (el, params) => {
+    loadDico();
+    const g = gs("anagramme"); g.ids = g.ids || [];
+    const lv = level();
+    const [mn, mx] = lv <= 2 ? [5, 6] : lv === 3 ? [6, 7] : [7, 9];
+    let pool = (BANK.jeux || []).filter((j) => j.n.length >= mn && j.n.length <= mx);
+    if (pool.length < 5) pool = (BANK.jeux || []).filter((j) => j.n.length >= 5);
+    const fresh = shuffle(pool.filter((j) => !g.ids.includes(j.n)));
+    const list = fresh.concat(shuffle(pool.filter((j) => g.ids.includes(j.n)))).slice(0, 5);
+    if (!list.length) { el.innerHTML = `${gameHead("Anagrammes")}<p class="empty">Aucun mot disponible.</p>`; wireGameBack(el); return; }
+    let i = 0, score = 0, pts = 0; const misses = []; const t0 = Date.now();
+    let letters, slots, hints, solved;
+    function setup() {
+      const W = list[i].n.toUpperCase();
+      let sc; do { sc = shuffle(W.split("")); } while (sc.join("") === W && new Set(W).size > 1);
+      letters = sc.map((ch, j) => ({ ch, j, used: false }));
+      slots = []; hints = 0; solved = false;
+      render();
+    }
+    function render(msg = "") {
+      const w = list[i], W = w.n.toUpperCase();
+      el.innerHTML = `${gameHead("Anagrammes", `<b class="small muted">${i + 1}/${list.length}</b>`)}
+        <div class="bar"><i style="width:${(i / list.length) * 100}%"></i></div>
+        <p class="small muted">Remets les ${W.length} lettres dans l'ordre pour former un mot.</p>
+        <div class="slots" style="grid-template-columns:repeat(${W.length},1fr)">${W.split("").map((_, j) => { const s = slots[j]; return `<button class="t ${s ? (s.hint ? "ok" : "cur") : ""}" data-slot="${j}">${s ? s.ch : ""}</button>`; }).join("")}</div>
+        <div class="tiles">${letters.map((l, j) => `<button class="tile-l ${l.used ? "used" : ""}" data-l="${j}" ${l.used ? "disabled" : ""}>${l.ch}</button>`).join("")}</div>
+        <div data-msg>${msg}</div>
+        ${solved ? `<button class="btn mt-auto" data-next>${i + 1 < list.length ? "Mot suivant" : "Voir mon résultat"}</button>`
+          : `<div class="row mt-auto"><button class="btn ghost" data-hint>${ic("bulb", 18)} Indice</button><button class="btn ghost" data-skip>Passer</button></div>`}`;
+      wireGameBack(el);
+      bind(el, "[data-l]", (b) => { if (solved) return; const l = letters[+b.dataset.l]; const j = slots.findIndex((s, x) => !s && x < W.length); const pos = j === -1 ? slots.length : j; if (pos >= W.length) return; slots[pos] = { ch: l.ch, from: +b.dataset.l }; l.used = true; if (slots.filter(Boolean).length === W.length) check(); else render(); });
+      bind(el, "[data-slot]", (b) => { if (solved) return; const s = slots[+b.dataset.slot]; if (!s || s.hint) return; letters[s.from].used = false; slots[+b.dataset.slot] = null; render(); });
+      bind(el, "[data-hint]", () => hint());
+      bind(el, "[data-skip]", () => { misses.push({ q: w.w, a: w.d }); reveal(false); });
+      bind(el, "[data-next]", () => { i++; if (i < list.length) setup(); else finish(); });
+    }
+    function hint() {
+      const W = list[i].n.toUpperCase();
+      letters.forEach((l) => { l.used = false; }); const keep = [];
+      for (let j = 0; j < W.length; j++) if (slots[j] && slots[j].hint) keep.push(j);
+      const n = Math.min(W.length - 1, keep.length + 1);
+      slots = [];
+      for (let j = 0; j < n; j++) { const li = letters.findIndex((l) => !l.used && l.ch === W[j]); letters[li].used = true; slots[j] = { ch: W[j], from: li, hint: true }; }
+      hints++;
+      render(`<p class="small muted">Indice : ${n === 1 ? "la première lettre est placée" : `les ${n} premières lettres sont placées`}.</p>`);
+    }
+    function check() {
+      const w = list[i], guess = slots.map((s) => s.ch).join("").toLowerCase();
+      if (guess === w.n) return reveal(true);
+      if ((guess.length === 5 || guess.length === 6) && DICO && inDico(guess)) return reveal(true, guess);
+      render(`<p class="small center">Ce n'est pas ça. Touche une lettre placée pour la retirer.</p>`);
+      const s = el.querySelector(".slots"); s.classList.add("shake");
+    }
+    function reveal(ok, alt) {
+      const w = list[i];
+      solved = true;
+      if (!g.ids.includes(w.n)) g.ids.push(w.n); if (g.ids.length > 300) g.ids.shift();
+      if (ok) { score++; const p = Math.max(5, 15 - hints * 5); pts += p; addPoints(p); g.found = (g.found || 0) + 1; }
+      save();
+      slots = w.n.toUpperCase().split("").map((ch) => ({ ch, hint: true }));
+      letters.forEach((l) => { l.used = true; });
+      render(savoirHTML({ verdict: ok ? (alt ? `Bien trouvé ! Le mot attendu : ${w.w}` : `Bravo : ${w.w} !`) : `C'était : ${w.w}`, ok, def: jeuxDef(w) }));
+    }
+    function finish() {
+      sessionDone();
+      go("results", { title: "Anagrammes", score, total: list.length, gained: pts, secs: Math.floor((Date.now() - t0) / 1000), unit: "mots trouvés", extraList: misses, again: { name: "anagramme" }, againLabel: "Rejouer" }, true);
+    }
+    setup();
+  };
+
+  // Pavé numérique
+  const padHTML = (okLabel = "OK") => `<div class="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "back", "0", "ok"].map((k) => `<button class="key ${k === "ok" ? "white" : ""}" data-pad="${k}" ${k === "back" ? 'aria-label="Effacer"' : ""}>${k === "back" ? ic("back", 20) : k === "ok" ? okLabel : k}</button>`).join("")}</div>`;
+
+  // ----- Calcul express -----
+  const CALC_TIPS = [
+    "Pour multiplier par 5, multiplie par 10 puis divise par 2 : 48 × 5 = 480 ÷ 2 = 240.",
+    "Pour multiplier par 9, multiplie par 10 et retire le nombre : 7 × 9 = 70 − 7 = 63.",
+    "Pour multiplier par 11 un nombre à deux chiffres, écarte-les et mets leur somme au milieu : 34 × 11 = 3(3+4)4 = 374.",
+    "Pour ajouter 98, ajoute 100 puis retire 2. C'est la technique du « nombre rond ».",
+    "Le carré d'un nombre qui finit par 5 : 35² → 3 × 4 = 12, puis on colle 25 : 1 225.",
+    "Pour calculer 25 % d'un nombre, divise-le par 4. Pour 10 %, déplace la virgule d'un rang vers la gauche.",
+    "Pour soustraire, compte à partir du plus petit : 1 000 − 647, c'est 3 + 50 + 300 = 353.",
+    "Pour multiplier par 4, double deux fois : 23 × 4 → 46 → 92.",
+  ];
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  function makeCalc(lv) {
+    const kinds = lv <= 1 ? ["+", "-"] : lv === 2 ? ["+", "-", "×"] : lv === 3 ? ["+", "-", "×", "÷"] : ["+", "-", "×", "÷", "%"];
+    const k = kinds[ri(0, kinds.length - 1)];
+    const big = [0, 20, 60, 120, 500, 999][lv];
+    if (k === "+") { const a = ri(2, big), b = ri(2, big); return { q: `${a} + ${b}`, a: a + b }; }
+    if (k === "-") { const a = ri(5, big), b = ri(1, a); return { q: `${a} − ${b}`, a: a - b }; }
+    if (k === "×") { const a = ri(2, lv >= 4 ? 25 : 10), b = ri(2, lv >= 5 ? 19 : 10); return { q: `${a} × ${b}`, a: a * b }; }
+    if (k === "÷") { const b = ri(2, 10), r = ri(2, lv >= 4 ? 15 : 10); return { q: `${b * r} ÷ ${b}`, a: r }; }
+    const p = [10, 20, 25, 50][ri(0, 3)], base = p === 25 ? ri(1, 40) * 4 : ri(2, 60) * 10; return { q: `${p} % de ${base}`, a: (base * p) / 100 };
+  }
+  SCREENS.calcul = (el) => {
+    const g = gs("calcul"), lv = level(), TIME = 60;
+    let left = TIME, score = 0, wrong = 0, input = "", pb = makeCalc(lv), started = false, ended = false;
+    const misses = [];
+    function render(flash = "") {
+      el.innerHTML = `${gameHead("Calcul express", `<b class="display" data-left style="font-size:18px">${left}s</b>`)}
+        <div class="bar"><i data-tbar style="width:${(left / TIME) * 100}%"></i></div>
+        <div class="row between small muted"><span>Bonnes réponses : <b style="color:#fff">${score}</b></span><span>${g.best ? `Record : ${g.best}` : "Pas encore de record"}</span></div>
+        <div class="calc-q ${flash}"><span class="display">${pb.q} =</span><span class="calc-in display">${input || "?"}</span></div>
+        <p class="small muted center">${started ? "La réponse est validée dès qu'elle est juste. « OK » pour passer." : "Le chrono démarre à ta première touche."}</p>
+        ${padHTML("Passer")}`;
+      wireGameBack(el);
+      bind(el, "[data-pad]", (b) => key(b.dataset.pad));
+    }
+    let timer = null;
+    function key(k) {
+      if (ended) return;
+      if (!started) { started = true; timer = setInterval(tick, 1000); }
+      if (k === "back") { input = input.slice(0, -1); return render(); }
+      if (k === "ok") { wrong++; misses.push({ q: `${pb.q} = ?`, a: `Réponse : ${pb.a}` }); pb = makeCalc(lv); input = ""; return render("no"); }
+      if (input.length >= 6) return;
+      input += k;
+      if (+input === pb.a) { score++; pb = makeCalc(lv); input = ""; return render("yes"); }
+      render();
+    }
+    function tick() {
+      left--;
+      const t = el.querySelector("[data-left]"); if (t) t.textContent = left + "s";
+      const b = el.querySelector("[data-tbar]"); if (b) b.style.width = (left / TIME) * 100 + "%";
+      if (left <= 0) end();
+    }
+    function end() {
+      if (ended) return; ended = true; clearInterval(timer);
+      const rec = score > (g.best || 0); if (rec) g.best = score; g.played = (g.played || 0) + 1;
+      const pts = score * 3; addPoints(pts); save(); sessionDone();
+      const tip = CALC_TIPS[(g.played || 0) % CALC_TIPS.length];
+      el.innerHTML = `${gameHead("Calcul express")}
+        <div class="col center" style="align-items:center;gap:6px;margin-top:10px"><span class="label">${rec ? "Nouveau record !" : "Temps écoulé"}</span>
+          <span class="display" style="font-size:64px">${score}</span><span class="muted">calculs justes en 60 s · +${pts} pts</span></div>
+        ${savoirHTML({ verdict: "Astuce de calcul mental", e: tip, fact: false })}
+        ${misses.length ? `<div class="col"><b style="font-size:15px">Passés</b>${misses.slice(0, 5).map((m) => `<div class="card row between" style="padding:12px 14px"><span>${esc(m.q)}</span><span class="soft">${esc(m.a)}</span></div>`).join("")}</div>` : ""}
+        <div class="col mt-auto" style="gap:10px"><button class="btn" data-again>Rejouer</button><button class="btn ghost" data-jeux>Retour aux jeux</button></div>`;
+      wireGameBack(el);
+      bind(el, "[data-again]", () => go("calcul", {}, true));
+      bind(el, "[data-jeux]", () => go("jeux"));
+    }
+    cleanup = () => clearInterval(timer);
+    render();
+  };
+
+  // ----- Suites logiques -----
+  const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53];
+  function makeSuite(lv) {
+    const gens = [
+      () => { const a = ri(1, 20), d = ri(2, 9); const s = [0, 1, 2, 3, 4, 5].map((n) => a + n * d); return { s, e: `On ajoute ${d} à chaque fois : c'est une suite arithmétique (raison ${d}).`, alt: [s[5] + d, s[5] - 1, s[4] + 2 * d - 1] }; },
+      () => { const a = ri(60, 120), d = ri(3, 9); const s = [0, 1, 2, 3, 4, 5].map((n) => a - n * d); return { s, e: `On retire ${d} à chaque fois.`, alt: [s[5] + d, s[5] - d - 1, s[5] - 2] }; },
+      () => { const a = ri(1, 4), r = lv >= 3 ? ri(2, 3) : 2; const s = [0, 1, 2, 3, 4, 5].map((n) => a * r ** n); return { s, e: `On multiplie par ${r} à chaque fois : c'est une suite géométrique.`, alt: [s[4] + s[5], s[5] + (s[5] - s[4]) + 1, s[5] * r + r] }; },
+      () => { const a = ri(1, 10), st = ri(1, 3); const s = [a]; for (let n = 0; n < 5; n++) s.push(s[n] + st + n); return { s, e: `L'écart augmente de 1 à chaque fois : +${st}, +${st + 1}, +${st + 2}, +${st + 3}…`, alt: [s[5] + st + 4, s[5] + st + 3, s[5] + 2 * (st + 4)] }; },
+      () => { const o = ri(1, 4); const s = [0, 1, 2, 3, 4, 5].map((n) => (n + o) ** 2); return { s, e: `Ce sont les carrés : ${o}², ${o + 1}², ${o + 2}²… (un nombre multiplié par lui-même).`, alt: [s[5] + (s[5] - s[4]), s[5] + 2 * (o + 5), (o + 6) ** 2 - 1] }; },
+      () => { const a = ri(1, 5), b = ri(2, 6); const s = [a, b]; for (let n = 2; n < 6; n++) s.push(s[n - 1] + s[n - 2]); return { s, e: "Chaque nombre est la somme des deux précédents, comme dans la célèbre suite de Fibonacci (1, 1, 2, 3, 5, 8…).", alt: [s[5] + s[3], 2 * s[5], s[5] + s[4] + 1] }; },
+      () => { const a = ri(1, 6), d = ri(2, 5); const s = [a]; for (let n = 1; n < 6; n++) s.push(n % 2 ? s[n - 1] + d : s[n - 1] * 2); return { s, e: `On ajoute ${d}, puis on multiplie par 2, en alternance.`, alt: [s[5] * 2, s[5] + d + 1, s[5] + 2 * d] }; },
+      () => { const a = ri(1, 9), b = ri(20, 40), da = ri(2, 4), db = ri(1, 3); const s = [a, b, a + da, b - db, a + 2 * da, b - 2 * db]; return { s, e: `Deux suites s'alternent : l'une monte de ${da} (${a}, ${a + da}, ${a + 2 * da}…), l'autre descend de ${db} (${b}, ${b - db}…).`, alt: [b - 3 * db, a + 4 * da, a + 3 * da + 1] }; },
+      () => { const o = ri(0, 6); const s = PRIMES.slice(o, o + 6); return { s, e: "Ce sont les nombres premiers : ils ne sont divisibles que par 1 et par eux-mêmes.", alt: [s[5] + 2 === PRIMES[o + 6] ? s[5] + 4 : s[5] + 2, s[5] + 1, s[5] + (s[5] - s[4])] }; },
+      () => { const o = ri(1, 3); const s = [0, 1, 2, 3, 4, 5].map((n) => (n + o) ** 3); return { s, e: `Ce sont les cubes : ${o}³ = ${o ** 3}, ${o + 1}³ = ${(o + 1) ** 3}… (un nombre multiplié trois fois par lui-même).`, alt: [s[5] + (s[5] - s[4]), (o + 6) ** 2, s[5] * 2] }; },
+      () => { const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"; const st = ri(2, 3), o = ri(0, 4); const idx = [0, 1, 2, 3, 4, 5].map((n) => o + n * st); return { s: idx.map((n) => A[n]), e: `On avance de ${st} lettres dans l'alphabet à chaque fois (on saute ${st - 1} lettre${st > 2 ? "s" : ""}).`, alt: [A[idx[5] + 1], A[idx[5] - 1], A[idx[5] + st + 1]], letters: true }; },
+    ];
+    const allowed = lv <= 1 ? [0, 1, 2, 3, 10] : lv === 2 ? [0, 1, 2, 3, 4, 6, 10] : lv === 3 ? [0, 2, 3, 4, 5, 6, 7, 10] : [2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const r = gens[allowed[ri(0, allowed.length - 1)]]();
+    const shown = r.s.slice(0, 5), ans = r.s[5];
+    const opts = [ans];
+    for (const x of r.alt.concat(r.letters ? [] : [ans + 1, ans - 2, ans + 3])) if (x !== undefined && !opts.includes(x) && opts.length < 4 && (r.letters || x > 0)) opts.push(x);
+    return { shown, ans, opts: shuffle(opts), e: r.e };
+  }
+  SCREENS.suites = (el) => {
+    const g = gs("suites"), lv = level(), N = 8;
+    let i = 0, score = 0, pts = 0; const t0 = Date.now(), misses = [];
+    function show() {
+      const p = makeSuite(lv);
+      el.innerHTML = `${gameHead("Suites logiques", `<b class="small muted">${i + 1}/${N}</b>`)}
+        <div class="bar"><i style="width:${(i / N) * 100}%"></i></div>
+        <p class="small muted">Quel est l'élément suivant ?</p>
+        <div class="seq">${p.shown.map((x) => `<span>${x}</span>`).join("")}<span class="q">?</span></div>
+        <div class="grid2">${p.opts.map((o, j) => `<button class="option" style="justify-content:center;font-size:20px;font-weight:600" data-k="${j}">${o}</button>`).join("")}</div>
+        <div data-fb></div>
+        <button class="btn mt-auto" data-next hidden>${i + 1 < N ? "Suite suivante" : "Voir mon résultat"}</button>`;
+      wireGameBack(el);
+      let done = false;
+      bind(el, ".option", (b) => {
+        if (done) return; done = true;
+        const ok = p.opts[+b.dataset.k] === p.ans;
+        el.querySelectorAll(".option").forEach((x, j) => x.classList.add(p.opts[j] === p.ans ? "good" : x === b ? "bad" : "dim"));
+        if (ok) { score++; pts += 10; addPoints(10); } else misses.push({ q: p.shown.join(", ") + ", ?", a: `Réponse : ${p.ans}` });
+        save();
+        el.querySelector("[data-fb]").innerHTML = savoirHTML({ verdict: ok ? "Bien vu !" : `C'était ${p.ans}`, ok, e: p.e, fact: false });
+        el.querySelector("[data-next]").hidden = false;
+      });
+      bind(el, "[data-next]", () => { i++; if (i < N) show(); else finish(); });
+    }
+    function finish() {
+      if (score > (g.best || 0)) g.best = score; save(); sessionDone();
+      go("results", { title: "Suites logiques", score, total: N, gained: pts, secs: Math.floor((Date.now() - t0) / 1000), unit: "suites trouvées", extraList: misses, again: { name: "suites" }, againLabel: "Rejouer" }, true);
+    }
+    show();
+  };
+
+  // ----- Suite de chiffres (mémoire) -----
+  SCREENS.chiffres = (el, params) => {
+    const g = gs("chiffres"), reverse = !!params.reverse;
+    let len = 3, lives = 2, seq = [], input = "", phase = "intro", timers = [];
+    const clear = () => { timers.forEach(clearTimeout); timers = []; };
+    cleanup = clear;
+    const head = () => `${gameHead("Suite de chiffres", `<span class="small muted">${len} chiffres</span>`)}`;
+    function intro() {
+      el.innerHTML = `${head()}
+        <div class="seg"><button data-mode="0" class="${reverse ? "" : "on"}">Dans l'ordre</button><button data-mode="1" class="${reverse ? "on" : ""}">À l'envers</button></div>
+        <div class="card outline col" style="gap:8px"><b>Comment jouer</b><p class="small soft" style="line-height:1.5">Des chiffres s'affichent un par un. Retiens-les, puis tape-les ${reverse ? "<b>à l'envers</b> (du dernier au premier)" : "dans le même ordre"}. Chaque réussite ajoute un chiffre. Deux erreurs d'affilée et la partie s'arrête.</p></div>
+        <p class="small muted center">${g.best ? `Ton record : ${g.best} chiffres${g.bestRev ? ` · à l'envers : ${g.bestRev}` : ""}` : "Astuce : regroupe les chiffres par deux ou trois, comme un numéro de téléphone."}</p>
+        <button class="btn mt-auto" data-go>Commencer</button>`;
+      wireGameBack(el);
+      bind(el, "[data-mode]", (b) => go("chiffres", { reverse: b.dataset.mode === "1" }, true));
+      bind(el, "[data-go]", round);
+    }
+    function round() {
+      clear(); phase = "show"; input = "";
+      seq = []; for (let j = 0; j < len; j++) { let d; do { d = ri(0, 9); } while (j && d === seq[j - 1]); seq.push(d); }
+      el.innerHTML = `${head()}<div class="row" style="gap:6px;justify-content:center">${Array.from({ length: lives }, () => ic("flame", 16)).join("")}</div>
+        <div class="digit display" data-d></div><p class="small muted center" data-info>Regarde bien…</p>`;
+      wireGameBack(el);
+      const d = el.querySelector("[data-d]");
+      seq.forEach((x, j) => {
+        timers.push(setTimeout(() => { d.textContent = x; d.classList.add("on"); }, 600 + j * 1000));
+        timers.push(setTimeout(() => { d.textContent = ""; d.classList.remove("on"); }, 600 + j * 1000 + 750));
+      });
+      timers.push(setTimeout(ask, 600 + len * 1000));
+    }
+    function ask(msg = "", interactive = true) {
+      phase = interactive ? "ask" : "wait";
+      el.innerHTML = `${head()}<div class="row" style="gap:6px;justify-content:center">${Array.from({ length: lives }, () => ic("flame", 16)).join("")}</div>
+        <p class="small muted center">Tape les ${len} chiffres ${reverse ? "à l'envers" : "dans l'ordre"}</p>
+        <div class="slots" style="grid-template-columns:repeat(${len},1fr);max-width:${len * 44}px;align-self:center;width:100%">${seq.map((_, j) => `<span class="t ${input[j] ? "cur" : ""}">${input[j] || ""}</span>`).join("")}</div>
+        <div data-msg>${msg}</div>${padHTML("Valider")}`;
+      wireGameBack(el);
+      bind(el, "[data-pad]", (b) => {
+        if (phase !== "ask") return;
+        const k = b.dataset.pad;
+        if (k === "back") { input = input.slice(0, -1); return ask(); }
+        if (k === "ok") return input.length === len ? check() : null;
+        if (input.length < len) { input += k; if (input.length === len) return check(); ask(); }
+      });
+    }
+    function check() {
+      const want = (reverse ? seq.slice().reverse() : seq).join("");
+      if (input === want) {
+        addPoints(len * 2); lives = 2;
+        const key = reverse ? "bestRev" : "best"; if (len > (g[key] || 0)) g[key] = len; save();
+        len++; timers.push(setTimeout(round, 900));
+        return ask(`<p class="center" style="font-weight:600">Juste !</p>`, false);
+      }
+      lives--;
+      if (lives <= 0) return end(want);
+      ask(`<p class="center small soft">Raté : c'était ${want}. Encore une chance à ${len} chiffres.</p>`, false);
+      timers.push(setTimeout(round, 1800));
+    }
+    function end(want) {
+      clear(); save(); sessionDone();
+      const best = len - 1;
+      el.innerHTML = `${gameHead("Suite de chiffres")}
+        <div class="col center" style="align-items:center;gap:6px;margin-top:10px"><span class="label">Partie terminée</span>
+          <span class="display" style="font-size:64px">${Math.max(best, 0)}</span><span class="muted">chiffres retenus${reverse ? " à l'envers" : ""}</span>
+          <span class="small muted">La dernière suite était ${want}.</span></div>
+        ${savoirHTML({ verdict: "Ta mémoire de travail", e: "En 1956, le psychologue George Miller a montré qu'on retient en moyenne environ 7 éléments à la fois (« le nombre magique 7 ± 2 »). Les recherches plus récentes parlent plutôt de 4 « paquets ». Astuce : regrouper les chiffres (12 – 85 – 39) permet d'en retenir bien plus.", fact: false })}
+        <div class="col mt-auto" style="gap:10px"><button class="btn" data-again>Rejouer</button><button class="btn ghost" data-jeux>Retour aux jeux</button></div>`;
+      wireGameBack(el);
+      bind(el, "[data-again]", () => go("chiffres", { reverse }, true));
+      bind(el, "[data-jeux]", () => go("jeux"));
+    }
+    intro();
+  };
+
+  // ----- Paires cachées (mot ↔ synonyme) -----
+  SCREENS.paires = (el) => {
+    const g = gs("paires"), lv = level(), P = 6;
+    const pool = BANK.words.filter((w) => w.l <= lv && w.syn && w.syn.length <= 22 && w.w.length <= 18);
+    const chosen = []; const used = new Set();
+    for (const w of rankWords(pool)) { const k = norm(w.syn); if (used.has(k) || used.has(norm(w.w))) continue; used.add(k); used.add(norm(w.w)); chosen.push(w); if (chosen.length === P) break; }
+    if (chosen.length < P) { el.innerHTML = `${gameHead("Paires cachées")}<p class="empty">Pas assez de mots disponibles.</p>`; wireGameBack(el); return; }
+    const cards = shuffle(chosen.flatMap((w, p) => [{ p, t: w.w, kind: "w" }, { p, t: w.syn, kind: "s" }]));
+    let open = [], found = new Set(), moves = 0, lock = false; const t0 = Date.now();
+    function render() {
+      el.innerHTML = `${gameHead("Paires cachées", `<span class="small muted">${moves} coup${moves > 1 ? "s" : ""}</span>`)}
+        <p class="small muted">Retourne les cartes et associe chaque mot <b style="color:#fff">en gras</b> à son synonyme.</p>
+        <div class="mem">${cards.map((c, j) => { const up = open.includes(j) || found.has(c.p); return `<button class="mcard ${up ? "up" : ""} ${found.has(c.p) ? "found" : ""} ${c.kind}" data-c="${j}" aria-label="${up ? esc(c.t) : "Carte cachée"}">${up ? `<span>${esc(c.t)}</span>` : ic("brain", 26)}</button>`; }).join("")}</div>
+        <p class="small muted center">${found.size} / ${P} paires</p>`;
+      wireGameBack(el);
+      bind(el, "[data-c]", (b) => flip(+b.dataset.c));
+    }
+    function flip(j) {
+      if (lock || open.includes(j) || found.has(cards[j].p)) return;
+      open.push(j);
+      if (open.length === 2) {
+        moves++;
+        const [a, b] = open;
+        if (cards[a].p === cards[b].p) { found.add(cards[a].p); open = []; render(); if (found.size === P) setTimeout(end, 500); return; }
+        lock = true; render();
+        setTimeout(() => { open = []; lock = false; render(); }, 950);
+        return;
+      }
+      render();
+    }
+    function end() {
+      const pts = Math.max(10, 60 - 4 * Math.max(0, moves - P));
+      const rec = !g.best || moves < g.best; if (rec) g.best = moves; addPoints(pts);
+      chosen.forEach((w) => { const r = state.words[w.id] || { ok: 0, ko: 0 }; r.ok++; r.t = Date.now(); state.words[w.id] = r; });
+      save(); sessionDone();
+      el.innerHTML = `${gameHead("Paires cachées")}
+        <div class="col center" style="align-items:center;gap:6px;margin-top:10px"><span class="label">${rec ? "Nouveau record !" : "Toutes les paires trouvées"}</span>
+          <span class="display" style="font-size:56px">${moves}</span><span class="muted">coups · ${fmtTime(Math.floor((Date.now() - t0) / 1000))} · +${pts} pts</span></div>
+        <details class="savoir" open><summary><b class="sv-verdict">Les mots de la partie</b><span class="sv-tag">À savoir ${ic("chev", 14)}</span></summary>
+          <div class="sv-body">${chosen.map((w) => `<div class="sv-item"><p><b>${esc(w.w)}</b> (≈ ${esc(w.syn)}) : ${esc(w.d)}</p></div>`).join("")}</div></details>
+        <div class="col mt-auto" style="gap:10px"><button class="btn" data-again>Rejouer</button><button class="btn ghost" data-jeux>Retour aux jeux</button></div>`;
+      wireGameBack(el);
+      bind(el, "[data-again]", () => go("paires", {}, true));
+      bind(el, "[data-jeux]", () => go("jeux"));
+    }
+    render();
   };
 
   // ---------- Démarrage ----------
   async function start() {
     await loadBank();
     go(state.started ? "home" : "splash", {}, true);
+    startTimeTracking();
     if (isNative) {
       if (state.asked) { pushNativeConfig(); pushNativePool(); }
       pullNativeResults();

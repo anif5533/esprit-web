@@ -1,10 +1,11 @@
 // Généré par tools/build_web.py — ne pas modifier à la main.
-const CACHE = "esprit-ecb6eb5df8";
+const CACHE = "esprit-1141fa9a84";
 const FILES = [
 "./app.js",
 "./chess-lite.js",
 "./config.js",
 "./data/bank.json",
+"./data/dico.json",
 "./fonts/inter-latin-400-normal.woff2",
 "./fonts/inter-latin-600-normal.woff2",
 "./fonts/noto-sans-symbols-2-symbols-400-normal.woff2",
