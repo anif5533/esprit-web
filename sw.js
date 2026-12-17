@@ -1,5 +1,5 @@
 // Généré par tools/build_web.py — ne pas modifier à la main.
-const CACHE = "esprit-ec3ff04653";
+const CACHE = "esprit-ecb6eb5df8";
 const FILES = [
 "./app.js",
 "./chess-lite.js",

@@ -130,7 +130,8 @@
   }
   async function loadBank() {
     let base = { version: null, questions: [], words: [], chess: [] };
-    try { const r = await fetch("data/bank.json"); base = await r.json(); } catch (e) { console.warn("bank", e); }
+    if (window.ESPRIT_BANK) base = window.ESPRIT_BANK;
+    else { try { const r = await fetch("data/bank.json"); base = await r.json(); } catch (e) { console.warn("bank", e); } }
     const remote = safeGet("esprit_bank_remote", null);
     BANK = mergeBank(base, remote);
     indexBank();
@@ -888,8 +889,8 @@
       pushNativePool();
       setTimeout(() => Native.testQuestion().then(() => toast("Question envoyée : regarde tes notifications")).catch(() => toast("Échec de l'envoi")), 300);
     });
-    bind(el, "[data-reset]", () => {
-      if (!confirm("Effacer toute ta progression ? Cette action est définitive.")) return;
+    bind(el, "[data-reset]", (b) => {
+      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Appuie encore pour tout effacer (définitif)"; return; }
       const keep = { notif: state.notif, started: true, asked: state.asked, sync: state.sync };
       state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), keep); save(); toast("Progression remise à zéro"); go("home");
     });
