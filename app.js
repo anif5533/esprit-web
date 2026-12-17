@@ -123,6 +123,7 @@
   function indexBank() {
     QBY = {};
     BANK.questions.forEach((q) => { QBY[q.id] = q; });
+    (BANK.enigmes || []).forEach((e) => { QBY[e.id] = Object.assign({ s: "enigme", l: 1 }, e); });
   }
   function mergeBank(base, extra) {
     if (!extra) return base;
@@ -360,43 +361,41 @@
     };
     const lost = !defi.done && state.streak.count > 0 && state.streak.last && state.streak.last !== today() && state.streak.last !== yesterday();
     const defiCard = defi.done
-      ? `<div class="card white col" style="gap:12px">
-          <div class="row between"><b style="font-size:17px">Défi du jour réussi</b>${ic("check", 22)}</div>
+      ? `<div class="card white col" style="gap:10px;padding:14px">
+          <div class="row between"><b style="font-size:16px">Défi du jour réussi</b>${ic("check", 20)}</div>
           <span class="small" style="color:#404040">Score : ${good}/${n} · Prochain défi dans ${timeLeft()}</span>
           ${weekDots().replace(/background:#fff;color:#000/g, "background:#000;color:#fff").replace(/border:1px solid var\(--line\)/g, "border:1px solid #BDBDBD").replace(/border:1.5px dashed #fff/g, "border:1.5px dashed #000").replace(/class="small muted"/g, 'class="small" style="color:#595959"')}
         </div>`
-      : `<div class="card col" style="gap:12px;border:1px solid #fff">
-          <div class="row between"><b style="font-size:17px">Défi du jour</b><span class="small muted">Il reste ${timeLeft()}</span></div>
-          <span class="small soft" style="line-height:1.45">${n} questions : rappels, pièges, surprises et questions ouvertes.${streakNow() > 0 ? ` Ne casse pas ta série de ${streakNow()} jour${streakNow() > 1 ? "s" : ""} !` : ""}</span>
+      : `<div class="card col" style="gap:10px;padding:14px;border:1px solid #fff">
+          <div class="row between"><b style="font-size:16px">Défi du jour</b><span class="small muted">Il reste ${timeLeft()}</span></div>
+          <span class="small soft defi-desc" style="line-height:1.4">${n} questions : rappels, pièges, surprises, questions ouvertes.${streakNow() > 0 ? ` Garde ta série de ${streakNow()} j !` : ""}</span>
           ${doneN > 0 ? `<div class="bar"><i style="width:${(doneN / n) * 100}%"></i></div>` : ""}
-          <button class="btn" data-defi>${doneN > 0 ? `Reprendre le défi (${doneN}/${n})` : "Relever le défi"}</button>
+          <button class="btn" style="min-height:46px" data-defi>${doneN > 0 ? `Reprendre le défi (${doneN}/${n})` : "Relever le défi"}</button>
           ${weekDots()}
         </div>`;
+    const eg = G().enigme || {}, doneE = eg.day === today();
+    el.classList.add("home");
     el.innerHTML = `
       <div class="row between">
-        <div class="row"><span style="width:34px;height:34px;color:#fff">${ICONS.brain.replace("<svg ", '<svg width="34" height="34" ')}</span>
-          <span class="display" style="font-size:20px;letter-spacing:.12em">ESPRIT</span></div>
-        <span class="pill" aria-label="Série de ${streakNow()} jours">${ic("flame", 16)} ${streakNow()} j</span>
+        <div class="row" style="gap:8px"><span style="width:28px;height:28px;color:#fff">${ICONS.brain.replace("<svg ", '<svg width="28" height="28" ')}</span>
+          <span class="display" style="font-size:18px;letter-spacing:.12em">ESPRIT</span></div>
+        <div class="row" style="gap:8px"><button class="pill" data-go="progress" style="padding:5px 10px"><span class="badge" style="padding:1px 6px">Niv. ${li.cur.n}</span><span class="lvname">${li.cur.name}</span></button>
+          <span class="pill" style="padding:5px 10px" aria-label="Série de ${streakNow()} jours">${ic("flame", 15)} ${streakNow()} j</span></div>
       </div>
-      <div class="col">
-        <h1 style="font-size:28px">Prêt à apprendre ?</h1>
-        <button class="row small soft" data-go="progress" style="gap:8px"><span class="badge">Niv. ${li.cur.n}</span> ${li.cur.name}${newCount ? ` · ${newCount} nouveautés` : ""}</button>
-      </div>
-      ${lost ? `<p class="small soft">Tu as manqué un défi : ta série repart à zéro. Relève celui d'aujourd'hui !</p>` : ""}
+      ${lost ? `<p class="small soft">Tu as manqué un défi : ta série repart à zéro.</p>` : newCount ? `<p class="small muted">${newCount} nouveautés ajoutées</p>` : ""}
       ${defiCard}
-      ${(() => { const eg = G().enigme || {}; const doneE = eg.day === today(); return `<button class="card row" data-go="enigme" style="gap:14px;text-align:left;${doneE ? "" : "border:1px solid var(--line)"}">${ic("enigme", 24)}
-        <span class="col grow" style="gap:2px"><b style="font-size:15px">Énigme du jour</b><span class="small muted">${doneE ? (eg.ok ? "Résolue · reviens demain" : "Faite · reviens demain") : "Une nouvelle énigme t'attend"}</span></span>${doneE ? ic("check", 20) : ic("chev", 18)}</button>`; })()}
+      <button class="card row hrow" data-go="enigme">${ic("enigme", 20)}
+        <span class="col grow" style="gap:1px"><b style="font-size:14px">Énigme du jour</b><span class="small muted">${doneE ? (eg.ok ? "Résolue · reviens demain" : "Faite · reviens demain") : "Une nouvelle énigme t'attend"}</span></span>${doneE ? ic("check", 18) : ic("chev", 16)}</button>
       <div class="grid3">
-        <button class="tile center" data-go="fil">${ic("book", 24)}<b>Fil de savoir</b></button>
-        <button class="tile center" data-go="mot">${ic("grid", 24)}<b>Mot mystère</b></button>
-        <button class="tile center" data-go="jeux">${ic("bolt", 24)}<b>Tous les jeux</b></button>
+        <button class="tile center" data-go="fil">${ic("book", 20)}<b>Fil de savoir</b></button>
+        <button class="tile center" data-go="enigmes">${ic("bulb", 20)}<b>Énigmes</b></button>
+        <button class="tile center" data-go="jeux">${ic("grid", 20)}<b>Tous les jeux</b></button>
       </div>
-      ${timeCard()}
-      <h2 style="font-size:18px">Sections</h2>
       <div class="grid2">
         ${Object.entries(SECTIONS).map(([k, s]) => { const st = secStats(k); return `
-          <button class="tile" data-section="${k}">${ic(s.icon, 22)}<b>${s.name}</b><span class="small muted">${st.total} questions · ${st.pct} %</span></button>`; }).join("")}
+          <button class="tile srow" data-section="${k}">${ic(s.icon, 18)}<span class="col" style="gap:1px;min-width:0"><b>${s.name}</b><span class="small muted">${st.pct} % réussi</span></span></button>`; }).join("")}
       </div>
+      <button class="row small muted" data-go="progress" style="gap:8px;justify-content:center">${ic("clock", 15)} Temps gagné sur le scroll : ${fmtDur(timeToday())} aujourd'hui · ${fmtDur(timeTotal())} au total</button>
       ${navBar("home")}`;
     bind(el, "[data-go]", (n2) => go(n2.dataset.go));
     bind(el, "[data-section]", (n2) => go("section", { s: n2.dataset.section }));
@@ -580,7 +579,7 @@
       el.innerHTML = `
         <div class="row" style="gap:14px">${backBtn("Quitter le quiz", "close")}
           <div class="bar grow"><i style="width:${(i / qs.length) * 100}%"></i></div><b class="small muted">${i + 1}/${qs.length}</b></div>
-        <div class="row between"><span class="tag">${esc(SECTIONS[q.s] ? SECTIONS[q.s].name : "")} · Niv. ${q.l}</span><span class="row small muted" style="gap:6px">${ic("clock", 16)}<span data-time>${fmtTime(Math.floor((Date.now() - t0) / 1000))}</span></span></div>
+        <div class="row between"><span class="tag">${q.s === "enigme" ? "Énigme" : esc(SECTIONS[q.s] ? SECTIONS[q.s].name : "")} · Niv. ${q.l}</span><span class="row small muted" style="gap:6px">${ic("clock", 16)}<span data-time>${fmtTime(Math.floor((Date.now() - t0) / 1000))}</span></span></div>
         <h1 style="font-size:23px;line-height:1.3">${esc(q.q)}</h1>
         <div class="col" style="gap:12px">${opts.map((o, k) => `<button class="option" data-k="${k}"><span class="letter">${"ABCD"[k]}</span><span>${esc(o.txt)}</span></button>`).join("")}</div>
         <div data-fb></div>
@@ -598,7 +597,7 @@
         recordAnswer(q.id, ok);
         if (ok) { score++; gained += 10; addPoints(10); } else wrongs.push(q);
         save();
-        el.querySelector("[data-fb]").innerHTML = savoirHTML({ verdict: ok ? "Bonne réponse !" : `Réponse : ${q.a[0]}`, ok, e: q.e, text: q.q + " " + q.a[0], s: q.s });
+        el.querySelector("[data-fb]").innerHTML = savoirHTML({ verdict: ok ? "Bonne réponse !" : `Réponse : ${q.a[0]}`, ok, e: q.e, text: q.q + " " + q.a[0], s: q.s, fact: q.s !== "enigme" });
         const nb = el.querySelector("[data-next]"); nb.hidden = false; nb.focus();
       });
       bind(el, "[data-next]", () => { i++; if (i < qs.length) show(); else finish(); });
@@ -606,7 +605,7 @@
     function finish() {
       clearInterval(timer);
       sessionDone();
-      go("results", { title: params.title, score, total: qs.length, gained, secs: Math.floor((Date.now() - t0) / 1000), wrongs: wrongs.map((q) => q.id), back: params.back, again: params.again }, true);
+      go("results", { title: params.title, score, total: qs.length, gained, secs: Math.floor((Date.now() - t0) / 1000), wrongs: wrongs.map((q) => q.id), back: params.back, again: params.again, againLabel: params.againLabel }, true);
     }
     show();
   };
@@ -887,6 +886,12 @@
       <p class="small muted" style="line-height:1.5">Les notifications sont créées par l'app sur ton téléphone : elles marchent sans Internet.</p>
 ` : `<p class="small muted" style="line-height:1.5">Ta progression est enregistrée sur ce téléphone. Reviens chaque jour pour le défi du jour !</p>`}
       <button class="btn line" data-reset style="margin-top:6px">Remettre ma progression à zéro</button>
+      <div data-confirm hidden class="card col" style="gap:12px;border:1px solid #fff">
+        <b style="font-size:15px">Tout effacer ?</b>
+        <p class="small soft" style="line-height:1.5">Tes points, ton niveau, ta série, tes réponses et tes records seront supprimés pour toujours. Pour confirmer, écris <b style="color:#fff">EFFACER</b> ci-dessous.</p>
+        <input type="text" data-word autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="EFFACER" aria-label="Écris EFFACER pour confirmer">
+        <div class="row"><button class="btn line" data-cancel>Annuler</button><button class="btn" data-wipe disabled>Effacer</button></div>
+      </div>
       <p class="small muted center">ESPRIT ${esc((window.ESPRIT_CONFIG || {}).APP_VERSION || "")}</p>
       ${navBar("settings")}`;
     wireBack(el); wireNav(el);
@@ -903,8 +908,12 @@
       pushNativePool();
       setTimeout(() => Native.testQuestion().then(() => toast("Question envoyée : regarde tes notifications")).catch(() => toast("Échec de l'envoi")), 300);
     });
-    bind(el, "[data-reset]", (b) => {
-      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Appuie encore pour tout effacer (définitif)"; return; }
+    const conf = el.querySelector("[data-confirm]"), word = el.querySelector("[data-word]"), wipe = el.querySelector("[data-wipe]");
+    bind(el, "[data-reset]", (b) => { b.hidden = true; conf.hidden = false; word.value = ""; wipe.disabled = true; word.focus(); });
+    bind(el, "[data-cancel]", () => { conf.hidden = true; el.querySelector("[data-reset]").hidden = false; });
+    word.addEventListener("input", () => { wipe.disabled = word.value.trim().toUpperCase() !== "EFFACER"; });
+    bind(el, "[data-wipe]", () => {
+      if (word.value.trim().toUpperCase() !== "EFFACER") return;
       const keep = { notif: state.notif, started: true, asked: state.asked, sync: state.sync, time: state.time };
       state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), keep); save(); toast("Progression remise à zéro"); go("home");
     });
@@ -1094,6 +1103,7 @@
   const enigmeOfDay = () => { const list = BANK.enigmes || []; if (!list.length) return null; const n = Math.floor((Date.parse(today() + "T00:00:00Z") - ENIG_EPOCH) / 864e5); return list[((n % list.length) + list.length) % list.length]; };
   const GAMES = [
     { k: "enigme", name: "Énigme du jour", desc: "Une énigme de logique chaque jour", icon: "enigme" },
+    { k: "enigmes", name: "Énigmes par niveau", desc: "De la devinette au casse-tête d'expert", icon: "bulb" },
     { k: "mot", name: "Mot mystère", desc: "Trouve le mot en 6 essais", icon: "grid" },
     { k: "anagramme", name: "Anagrammes", desc: "Remets les lettres dans l'ordre", icon: "shuffle" },
     { k: "calcul", name: "Calcul express", desc: "Un maximum de calculs en 60 s", icon: "calc" },
@@ -1107,6 +1117,7 @@
   function gameStat(k) {
     const g = G();
     if (k === "enigme") { const e = g.enigme || {}; return e.day === today() ? (e.ok ? "Résolue aujourd'hui" : "Faite aujourd'hui") : "Nouvelle énigme disponible"; }
+    if (k === "enigmes") { const n = (BANK.enigmes || []).filter((e) => state.answers[e.id] && state.answers[e.id].ok > 0).length; return n ? `${n} / ${(BANK.enigmes || []).length} résolues` : ""; }
     if (k === "mot") return g.mot && g.mot.played ? `${g.mot.won || 0} trouvés sur ${g.mot.played}` : "";
     if (k === "anagramme") return g.anagramme && g.anagramme.found ? `${g.anagramme.found} mots trouvés` : "";
     if (k === "calcul") return g.calcul && g.calcul.best ? `Record : ${g.calcul.best}` : "";
@@ -1128,6 +1139,32 @@
   };
   const gameHead = (title, right = "") => `<div class="row">${backBtn()}<span class="display" style="font-size:18px">${title}</span><span class="grow"></span>${right}</div>`;
   const wireGameBack = (el) => bind(el, "[data-back]", () => go("jeux"));
+
+  // ----- Énigmes par niveau : la difficulté monte, chaque niveau se débloque en résolvant le précédent -----
+  const ENIG_LEVELS = ["Devinettes", "Pièges et logique", "Casse-têtes", "Raisonnement", "Expert"];
+  const ENIG_UNLOCK = 8, ENIG_LEN = 6;
+  const enigSolved = (l) => (BANK.enigmes || []).filter((e) => e.l === l && state.answers[e.id] && state.answers[e.id].ok > 0).length;
+  const enigOpen = (l) => l === 1 || enigSolved(l - 1) >= ENIG_UNLOCK;
+  SCREENS.enigmes = (el) => {
+    const items = [1, 2, 3, 4, 5].map((l) => {
+      const all = (BANK.enigmes || []).filter((e) => e.l === l), ok = enigSolved(l), open = enigOpen(l);
+      const curr = open && (l === 5 || !enigOpen(l + 1));
+      return `<button class="list-item ${curr ? "current" : ""} ${open ? "" : "locked"}" data-l="${l}" ${open ? "" : 'aria-disabled="true"'}>
+        <span class="circle ${curr ? "white" : ""}">${!open ? ic("lock", 16) : ok === all.length && all.length ? ic("check", 18) : `<b>${l}</b>`}</span>
+        <span class="col grow" style="gap:3px"><b style="font-size:15px">Niveau ${l} · ${ENIG_LEVELS[l - 1]}</b>
+        <span class="small ${curr ? "soft" : "muted"}">${open ? `${ok} / ${all.length} résolues` : `Résous ${ENIG_UNLOCK} énigmes du niveau ${l - 1} (${enigSolved(l - 1)}/${ENIG_UNLOCK})`}</span></span></button>`;
+    }).join("");
+    el.innerHTML = `${backBtn()}
+      <div class="col"><span class="label">Section</span><h1 style="font-size:32px">Énigmes</h1><p class="muted" style="font-size:15px;line-height:1.45">Devinettes, pièges, logique, calcul, déduction… La difficulté monte à chaque niveau. Résous ${ENIG_UNLOCK} énigmes d'un niveau pour ouvrir le suivant.</p></div>
+      <div class="col" style="gap:10px">${items}</div>`;
+    wireBack(el);
+    bind(el, "[data-l]", (n) => {
+      const l = +n.dataset.l;
+      if (!enigOpen(l)) return toast(`Résous encore ${ENIG_UNLOCK - enigSolved(l - 1)} énigme(s) du niveau ${l - 1}`);
+      const ids = rankPool((BANK.enigmes || []).filter((e) => e.l === l)).slice(0, ENIG_LEN).map((e) => e.id);
+      go("quiz", { title: `Énigmes · Niveau ${l}`, ids, back: { name: "enigmes" }, again: { name: "enigmes" }, againLabel: "Choisir un niveau" });
+    });
+  };
 
   // ----- Énigme du jour -----
   SCREENS.enigme = (el, params) => {
